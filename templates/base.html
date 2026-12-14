@@ -1,65 +1,92 @@
 <!DOCTYPE html>
-<html data-color-mode="light" data-dark-theme="{{ blogBase['nightTheme'] }}" data-light-theme="{{ blogBase['dayTheme'] }}" lang={% if blogBase['i18n']=='CN' %}"zh-CN"{% elif blogBase['i18n']=='RU' %}"ru"{% else -%}"en"{%- endif -%}>
+<html lang="{% if blogBase['i18n']=='CN' %}zh-CN{% elif blogBase['i18n']=='RU' %}ru{% else %}en{% endif %}">
 <head>
-    <meta content="text/html; charset=utf-8" http-equiv="content-type" />
-    <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    {{ blogBase['primerCSS']|safe }}
-    {{ blogBase['allHead']|safe }}
-    <link rel="icon" href="{{ blogBase['faviconUrl'] }}">
-    {%- if blogBase['themeMode']=='manual' -%}
-    <script>
-        let theme = localStorage.getItem("meek_theme") || "light";
-        document.documentElement.setAttribute("data-color-mode", theme);
-    </script>
-    {%- endif -%}
-    {% block head %}{% endblock %}
-</head>
-<style>
-body{box-sizing: border-box;min-width: 200px;max-width: 900px;margin: 24px auto;padding: 40px;font-size: 16px;font-family: system-ui, -apple-system, "Segoe UI", sans-serif;line-height: 1.5;}
-#header{display:flex;padding-bottom:8px;border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted));margin-bottom: 16px;}
-#footer {margin-top:64px; text-align: center;font-size: 0.875rem;}
-
-</style>
-{% block style %}{% endblock %}
-
-<body>
-    <header id="header">{% block header %}{% endblock %}</header>
-    <main id="content">{% block content %}{% endblock %}</main>
-    <footer id="footer">{% include 'footer.html' %}</footer>
-</body>
-<script>
-var IconList={{ IconList|tojson }};
-var utterancesLoad=0;
-{% if blogBase['themeMode']=='manual' %}
-let themeSettings={
-    "dark": ["dark","moon","#00f0ff","dark-blue"],
-    "light": ["light","sun","#ff5000","github-light"],
-    "auto": ["auto","sync","","preferred-color-scheme"]
-};
-function changeTheme(mode, icon, color, utheme){
-    document.documentElement.setAttribute("data-color-mode",mode);
-    document.getElementById("themeSwitch").setAttribute("d",value=IconList[icon]);
-    document.getElementById("themeSwitch").parentNode.style.color=color;
-    if(utterancesLoad==1){utterancesTheme(utheme);}
-}
-function modeSwitch(){
-    let currentMode=document.documentElement.getAttribute('data-color-mode');
-    let newMode = currentMode === "light" ? "dark" : currentMode === "dark" ? "auto" : "light";
-    localStorage.setItem("meek_theme", newMode);
-    if(themeSettings[newMode]){
-        changeTheme(...themeSettings[newMode]);
-    }
-}
-function utterancesTheme(theme){
-    const message={type:'set-theme',theme: theme};
-    const iframe=document.getElementsByClassName('utterances-frame')[0];
-    iframe.contentWindow.postMessage(message,'https://utteranc.es');
-}
-if(themeSettings[theme]){changeTheme(...themeSettings[theme]);}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+{%- if blogBase['themeMode']=='manual' %}
+<script>try{var t=localStorage.getItem("meek_theme");if(t==="light"||t==="dark"){document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){}</script>
 {%- endif %}
-console.log("\n %c Gmeek {{ blogBase['GMEEK_VERSION'] }} https://github.com/Meekdai/Gmeek \n","padding:5px 0;background:#02d81d;color:#fff");
+<style>{% include 'style.css' %}</style>
+{{ blogBase['primerCSS']|safe }}
+{{ blogBase['allHead']|safe }}
+<link rel="icon" href="{{ blogBase['faviconUrl'] }}">
+{% block head %}{% endblock %}
+{% block style %}{% endblock %}
+</head>
+<body>
+<a class="skip-link visually-hidden" href="#content">{{ i18n['SkipToContent'] }}</a>
+<header class="site-header frame">
+    <{% block titletag %}p{% endblock %} class="site-title"><a class="brand" href="{{ blogBase['linkPrefix'] }}index.html"><img src="{{ blogBase['avatarUrl'] }}" alt="" width="32" height="32"><span>{{ blogBase['displayTitle'] }}</span></a></{{ self.titletag() }}>
+    <nav class="site-nav" aria-label="{{ i18n['SiteLinks'] }}">
+        {%- for num in blogBase['singeListJson'] %}
+        {%- set page = blogBase['singeListJson'][num] %}
+        <a class="icon-btn" href="{{ blogBase['linkPrefix'] }}{{ page['postUrl'] }}" aria-label="{{ page['postTitle'] }}" title="{{ page['postTitle'] }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList.get(page['labels'][0]) or IconList['post'] }}"></path></svg></a>
+        {%- endfor %}
+        {%- for key, value in blogBase['exlink'].items() %}
+        <a class="icon-btn" href="{{ value }}" aria-label="{{ key }}" title="{{ key }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList.get(key) or IconList['link'] }}"></path></svg></a>
+        {%- endfor %}
+        <a class="icon-btn" href="{{ blogBase['linkPrefix'] }}rss.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['rss'] }}"></path></svg></a>
+        {%- if blogBase['themeMode']=='manual' %}
+        <button type="button" class="icon-btn theme-toggle" id="themeToggle">
+            <span class="theme-to-dark" title="{{ i18n['ToDark'] }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['moon'] }}"></path></svg><span class="visually-hidden">{{ i18n['ToDark'] }}</span></span>
+            <span class="theme-to-light" title="{{ i18n['ToLight'] }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['sun'] }}"></path></svg><span class="visually-hidden">{{ i18n['ToLight'] }}</span></span>
+        </button>
+        <noscript><style>#themeToggle{display:none}</style></noscript>
+        {%- endif %}
+    </nav>
+</header>
+<main id="content">
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer frame">
+{% include 'footer.html' %}
+</footer>
+{%- if blogBase['themeMode']=='manual' %}
+<script>
+(() => {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const key = "meek_theme";
+    const stored = () => {
+        try {
+            const value = localStorage.getItem(key);
+            return value === "light" || value === "dark" ? value : null;
+        } catch (error) {
+            return null;
+        }
+    };
+    const current = () => meta.content === "light" || meta.content === "dark" ? meta.content : (media.matches ? "dark" : "light");
+    const syncComments = () => {
+        const frame = document.querySelector("iframe.utterances-frame");
+        if (frame) {
+            frame.contentWindow.postMessage({type: "set-theme", theme: "github-" + current()}, "https://utteranc.es");
+        }
+    };
+    window.meekCommentTheme = () => "github-" + current();
+    document.getElementById("themeToggle").addEventListener("click", () => {
+        const target = current() === "dark" ? "light" : "dark";
+        const system = media.matches ? "dark" : "light";
+        try {
+            if (target === system) {
+                localStorage.removeItem(key);
+            } else {
+                localStorage.setItem(key, target);
+            }
+        } catch (error) {}
+        meta.content = target === system ? "light dark" : target;
+        syncComments();
+    });
+    addEventListener("storage", (event) => {
+        if (event.key === key || event.key === null) {
+            meta.content = stored() || "light dark";
+            syncComments();
+        }
+    });
+    media.addEventListener("change", syncComments);
+})();
 </script>
+{%- endif %}
 {% block script %}{% endblock %}
+</body>
 </html>
-

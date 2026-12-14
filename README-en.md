@@ -74,9 +74,9 @@ Gmeek does not load `plugins/` automatically. Copy a plugin into the blog reposi
 
 ## Features
 
-- The UI uses GitHub's own CSS: [primer.style](https://primer.style/css)
+- The UI uses one built-in stylesheet, `templates/style.css`, with no external CSS framework. Light and dark themes follow the system setting
 - Writing in Issues triggers the build and deploy workflow
-- Home pagination, tag filter, and site search
+- Home page archive grouped by year, with tag filters and search; long posts get a table of contents
 - RSS feed, `sitemap.txt`, and the `postList.json` index
 - MathJax formulas, GitHub alert styles, code highlighting, and a copy button
 - Comments through [utteranc.es](https://utteranc.es/)
@@ -85,7 +85,7 @@ Gmeek does not load `plugins/` automatically. Copy a plugin into the blog reposi
 
 ## Tests
 
-Run `uv run pytest`. The tests cover post option parsing, summary extraction, file name cleanup, text contrast, and post template rendering.
+Run `uv run pytest`. The tests cover post option parsing, summary extraction, file name cleanup, text contrast, tag counts, and the rendering of all templates.
 
 ## Issues
 
@@ -95,7 +95,6 @@ Before you open an [Issue](https://github.com/Meekdai/Gmeek/issues), run a full 
 
 - [jinja2](https://jinja.palletsprojects.com/)
 - [utteranc.es](https://utteranc.es/)
-- [primer.style](https://primer.style/css)
 - [gitblog](https://github.com/yihong0618/gitblog)
 
 ## License
