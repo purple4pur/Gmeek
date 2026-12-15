@@ -17,9 +17,19 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from transliterate import translit
 from collections import OrderedDict
 ######################################################################################
-i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" days","Previous":"Previous","Next":"Next"}
-i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"本站存活 ","days":" 天","Previous":"上一页","Next":"下一页"}
-i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии","run":"работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая"}
+i18n={"comments":"Comments","run":"Running ","days":" days","Previous":"Previous","Next":"Next",
+    "Pinned":"Pinned","All":"All","SearchPosts":"Search posts","NoPosts":"No posts found","posts":" posts","Tags":"Tags",
+    "Contents":"Contents","Source":"Source","CopyCode":"Copy code","Copied":"Copied","CopyFailed":"Copy failed",
+    "ToLight":"Switch to light theme","ToDark":"Switch to dark theme","SkipToContent":"Skip to content","SiteLinks":"Site links","Pages":"Pages","Table":"Table","Loading":"Loading…"}
+i18nCN={"comments":"评论","run":"本站存活 ","days":" 天","Previous":"上一页","Next":"下一页",
+    "Pinned":"置顶","All":"全部","SearchPosts":"搜索文章","NoPosts":"没有找到文章","posts":" 篇文章","Tags":"标签",
+    "Contents":"目录","Source":"来源","CopyCode":"复制代码","Copied":"已复制","CopyFailed":"复制失败",
+    "ToLight":"切换到浅色主题","ToDark":"切换到深色主题","SkipToContent":"跳到正文","SiteLinks":"站点链接","Pages":"分页","Table":"表格","Loading":"加载中…"}
+i18nRU={"comments":"Комментарии","run":"Работает ","days":" дн.","Previous":"Предыдущая","Next":"Следующая",
+    "Pinned":"Закреплённые","All":"Все","SearchPosts":"Поиск записей","NoPosts":"Записи не найдены","posts":" зап.","Tags":"Метки",
+    "Contents":"Содержание","Source":"Источник","CopyCode":"Копировать код","Copied":"Скопировано","CopyFailed":"Ошибка копирования",
+    "ToLight":"Включить светлую тему","ToDark":"Включить тёмную тему","SkipToContent":"Перейти к содержимому","SiteLinks":"Ссылки сайта","Pages":"Страницы","Table":"Таблица","Loading":"Загрузка…"}
+BUILD_TIME_PATTERN=r'<span id="buildTime">.*?</span>'
 IconBase={
     "post":"M0 3.75C0 2.784.784 2 1.75 2h12.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 14H1.75A1.75 1.75 0 0 1 0 12.25Zm1.75-.25a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25ZM3.5 6.25a.75.75 0 0 1 .75-.75h7a.75.75 0 0 1 0 1.5h-7a.75.75 0 0 1-.75-.75Zm.75 2.25h4a.75.75 0 0 1 0 1.5h-4a.75.75 0 0 1 0-1.5Z",
     "link":"m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z",
@@ -33,11 +43,29 @@ IconBase={
     "home":"M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z",
     "sync":"M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z",
     "copy":"M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z",
-    "check":"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
+    "check":"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z",
+    "pin":"m11.294.984 3.722 3.722a1.75 1.75 0 0 1-.504 2.826l-1.327.613a3.089 3.089 0 0 0-1.707 2.084l-.584 2.454c-.317 1.332-1.972 1.8-2.94.832L5.75 11.311 1.78 15.28a.749.749 0 1 1-1.06-1.06l3.969-3.97-2.204-2.204c-.968-.968-.5-2.623.832-2.94l2.454-.584a3.08 3.08 0 0 0 2.084-1.707l.613-1.327a1.75 1.75 0 0 1 2.826-.504ZM6.283 9.723l2.732 2.731a.25.25 0 0 0 .42-.119l.584-2.454a4.586 4.586 0 0 1 2.537-3.098l1.328-.613a.25.25 0 0 0 .072-.404l-3.722-3.722a.25.25 0 0 0-.404.072l-.613 1.328a4.584 4.584 0 0 1-3.098 2.537l-2.454.584a.25.25 0 0 0-.119.42l2.731 2.732Z"
 }
+HEADER_ICONS=['rss','sun','moon','link','post']
 ######################################################################################
 def safeFileName(name):
     return re.sub(r'[<>:/\\|?*"]|[\0-\31]', '-', name)
+
+def pageIcons(keys, iconList):
+    """Return the SVG paths for keys, with the iconList paths from config.json on top."""
+    return {**{key: IconBase[key] for key in OrderedDict.fromkeys(keys) if key in IconBase}, **iconList}
+
+def tagCounts(postList):
+    """Return [tag, count] pairs, sorted by count (high to low), then by tag name."""
+    counts={}
+    for entry in postList.values():
+        for label in entry["labels"]:
+            counts[label]=counts.get(label, 0)+1
+    return [[tag, count] for tag, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
+
+def labelClasses(labelColorDict):
+    """Return a CSS class for each label with a valid hex color, for example c-1d76db."""
+    return {name: "c-"+color[1:].lower() for name, color in labelColorDict.items() if re.fullmatch(r'#[0-9a-fA-F]{6}', color or '')}
 
 def textColor(hexColor):
     """Return black or white, whichever has the higher contrast on hexColor."""
@@ -115,9 +143,8 @@ class GMEEK():
             with open(path, 'r', encoding='utf-8') as existing:
                 old=existing.read()
             if ignoreBuildTime:
-                pattern=r'<div id="footer3">.*?</div>'
-                old=re.sub(pattern, '', old)
-                content=re.sub(pattern, '', content)
+                old=re.sub(BUILD_TIME_PATTERN, '', old)
+                content=re.sub(BUILD_TIME_PATTERN, '', content)
             if old==content:
                 return False
         with open(path, 'w', encoding='utf-8') as f:
@@ -166,13 +193,14 @@ class GMEEK():
                 print("remove stale "+path)
 
     def defaultConfig(self):
-        dconfig={"singlePage":[],"startSite":"","filingNum":"","onePageListNum":25,"commentLabelColor":"#006b75","yearColorList":["#bc4c00", "#0969da", "#1f883d", "#A333D0"],"i18n":"CN","themeMode":"manual","dayTheme":"light","nightTheme":"dark","urlMode":"pinyin","script":"","style":"","head":"","indexScript":"","indexStyle":"","bottomText":"","showPostSource":1,"iconList":{},"UTC":+8,"rssSplit":"sentence","exlink":{},"needComment":1,"allHead":"","linkPrefix":"","pageNum":1,"totalPages":1}
+        dconfig={"singlePage":[],"startSite":"","filingNum":"","onePageListNum":25,"commentLabelColor":"#006b75","yearColorList":["#bc4c00", "#0969da", "#1f883d", "#A333D0"],"i18n":"CN","themeMode":"manual","dayTheme":"light","nightTheme":"dark","urlMode":"pinyin","script":"","style":"","head":"","indexScript":"","indexStyle":"","bottomText":"","showPostSource":1,"iconList":{},"UTC":+8,"rssSplit":"sentence","exlink":{},"needComment":1,"allHead":"","primerCSS":"","linkPrefix":"","pageNum":1,"totalPages":1}
         config=json.loads(open('config.json', 'r', encoding='utf-8').read())
         self.blogBase={**dconfig,**config}.copy()
         self.blogBase["postListJson"]=json.loads('{}')
         self.blogBase["singeListJson"]=json.loads('{}')
         self.blogBase["labelColorDict"]=self.labelColorDict
         self.blogBase["labelTextColorDict"]={name: textColor(color) for name, color in self.labelColorDict.items()}
+        self.blogBase["labelClassDict"]=labelClasses(self.labelColorDict)
         self.blogBase["commentLabelTextColor"]=textColor(self.blogBase["commentLabelColor"])
         if not isinstance(self.blogBase["onePageListNum"], int) or self.blogBase["onePageListNum"] < 1:
             raise ValueError("onePageListNum must be a positive integer")
@@ -185,9 +213,6 @@ class GMEEK():
 
         if "ogImage" not in self.blogBase:
             self.blogBase["ogImage"]=self.blogBase["avatarUrl"]
-
-        if "primerCSS" not in self.blogBase:
-            self.blogBase["primerCSS"]="<link href='https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/Primer/21.0.7/primer.css' rel='stylesheet' />"
 
         if "homeUrl" not in self.blogBase:
             if str(self.repo.name).lower() == (str(self.repo.owner.login) + ".github.io").lower():
@@ -249,26 +274,6 @@ class GMEEK():
             post_body=re.sub(r'<math-renderer.*?>','',post_body)
             post_body=re.sub(r'</math-renderer>','',post_body)
             issue["script"]=issue["script"]+'<script>MathJax = {tex: {inlineMath: [["$", "$"]]}};</script><script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>'
-        
-        if '<p class="markdown-alert-title">' in post_body:
-            issue["style"]=issue["style"]+'<style>.markdown-alert{padding:0.5rem 1rem;margin-bottom:1rem;border-left:.25em solid var(--borderColor-default,var(--color-border-default));}.markdown-alert .markdown-alert-title {display:flex;font-weight:var(--base-text-weight-medium,500);align-items:center;line-height:1;}.markdown-alert>:first-child {margin-top:0;}.markdown-alert>:last-child {margin-bottom:0;}</style>'
-            alerts = {
-                'note': 'accent',
-                'tip': 'success',
-                'important': 'done',
-                'warning': 'attention',
-                'caution': 'danger'
-            }
-
-            for alert, style in alerts.items():
-                if f'markdown-alert-{alert}' in post_body:
-                    issue["style"] += (
-                        f'<style>.markdown-alert.markdown-alert-{alert} {{'
-                        f'border-left-color:var(--borderColor-{style}-emphasis, var(--color-{style}-emphasis));'
-                        f'background-color:var(--color-{style}-subtle);}}'
-                        f'.markdown-alert.markdown-alert-{alert} .markdown-alert-title {{'
-                        f'color: var(--fgColor-{style},var(--color-{style}-fg));}}</style>'
-                    )
 
         if issue.get("trusted") and '<code class="notranslate">Gmeek-html' in post_body:
             post_body = re.sub(r'<code class="notranslate">Gmeek-html(.*?)</code>', lambda match: html.unescape(match.group(1)), post_body, flags=re.DOTALL)
@@ -291,26 +296,21 @@ class GMEEK():
         if issue["labels"][0] in self.blogBase["singlePage"]:
             postBase["bottomText"]=''
 
-        if '<pre class="notranslate">' in post_body:
-            keys=['sun','moon','sync','home','github','copy','check']
-            if '<div class="highlight' in post_body:
-                postBase["highlight"]=1
-            else:
-                postBase["highlight"]=2
+        keys=HEADER_ICONS+self.blogBase["singlePage"]
+        if '<pre' in post_body:
+            keys=keys+['copy','check']
+            postBase["highlight"]=1
         else:
-            keys=['sun','moon','sync','home','github']
             postBase["highlight"]=0
 
-        postIcon=dict(zip(keys, map(IconBase.get, keys)))
+        postIcon=pageIcons(keys, self.blogBase["iconList"])
         self.renderHtml('post.html',postBase,{},issue["htmlDir"],postIcon)
         print("create postPage title=%s file=%s " % (issue["postTitle"],issue["htmlDir"]))
 
     def createPlistHtml(self):
         self.blogBase["postListJson"]=dict(sorted(self.blogBase["postListJson"].items(),key=lambda x:(x[1]["top"],x[1]["createdAt"]),reverse=True))#使列表由时间排序
-        keys=list(OrderedDict.fromkeys(['sun', 'moon','sync', 'search', 'rss', 'upload', 'post'] + self.blogBase["singlePage"]))
-        plistIcon={**dict(zip(keys, map(IconBase.get, keys))),**self.blogBase["iconList"]}
-        keys=['sun','moon','sync','home','search','post']
-        tagIcon=dict(zip(keys, map(IconBase.get, keys)))
+        self.blogBase["tagCounts"]=tagCounts(self.blogBase["postListJson"])
+        plistIcon=pageIcons(HEADER_ICONS+['search','pin']+self.blogBase["singlePage"], self.blogBase["iconList"])
 
         entries=list(self.blogBase["postListJson"].items())
         perPage=self.blogBase["onePageListNum"]
@@ -323,7 +323,7 @@ class GMEEK():
             self.renderHtml('plist.html',self.blogBase,onePageList,htmlDir,plistIcon)
             print("create "+htmlDir)
 
-        self.renderHtml('tag.html',self.blogBase,{},self.root_dir+"tag.html",tagIcon)
+        self.renderHtml('tag.html',self.blogBase,{},self.root_dir+"tag.html",{})
         print("create tag.html")
 
     def createFeedXml(self):

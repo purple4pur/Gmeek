@@ -74,9 +74,9 @@ uv run pytest
 
 ## 特性
 
-- UI 界面和 Github 同源，只引入了 Github 原生 CSS：[primer.style](https://primer.style/css)
+- UI 使用一个内置样式表 `templates/style.css`，不依赖外部 CSS 框架；亮色和暗色主题跟随系统设置
 - 博客写作在 Issues 中完成后，自动触发 Actions 执行部署任务
-- 首页分页、标签筛选和站内搜索
+- 首页按年份归档，带标签筛选和搜索；长文章有目录
 - RSS、`sitemap.txt` 和文章索引 `postList.json`
 - 支持 MathJax 公式、GitHub alert 样式、代码高亮和复制按钮
 - 评论系统引入[utteranc.es](https://utteranc.es/)
@@ -85,7 +85,7 @@ uv run pytest
 
 ## 测试
 
-`uv run pytest` 运行单元测试。测试覆盖文章级参数解析、摘要提取、文件名清洗、文字对比色和文章模板渲染。
+`uv run pytest` 运行单元测试。测试覆盖文章级参数解析、摘要提取、文件名清洗、文字对比色、标签计数和全部模板的渲染。
 
 ## 提交问题
 
@@ -101,7 +101,6 @@ uv run pytest
 ## 鸣谢
 - [jinja2](https://jinja.palletsprojects.com/)
 - [utteranc.es](https://utteranc.es/)
-- [primer.style](https://primer.style/css)
 - [gitblog](https://github.com/yihong0618/gitblog)
 
 ## License

@@ -8,205 +8,224 @@
 <meta property="og:url" content="{{ blogBase['homeUrl'] }}/{{ blogBase['postUrl'] }}">
 <meta property="og:image" content="{{ blogBase['ogImage'] }}">
 <title>{{ blogBase['postTitle'] }}</title>
-{% if blogBase['highlight']==1 %}<link href="//unpkg.com/@wooorm/starry-night@2.1.1/style/both.css" rel="stylesheet" />{% endif %}
+<noscript><style>#commentsButton{display:none}</style></noscript>
 {{ blogBase['head']|safe }}
 {% endblock %}
 
-{% block style %}
-<style>
-.postTitle{margin: auto 0;font-size:40px;font-weight:bold;}
-.title-right{display:flex;margin:auto 0 0 auto;}
-.title-right .circle{padding: 14px 16px;margin-right:8px;}
-.Label{color: #fff;margin-left:4px;}
-.listLabels{margin-bottom:12px;white-space:nowrap;display:flex;}
-.listLabels object{max-height:16px;max-width:24px;}
-#postBody{border-bottom: 1px solid var(--color-border-default);padding-bottom:36px;max-width:70ch;}
-#postBody hr{height:2px;}
-.markdown-body table{margin:auto;margin-bottom:16px;}
-#cmButton{height:48px;margin-top:48px;}
-#comments{margin-top:64px;}
-.g-emoji{font-size:24px;}
-@media (max-width: 600px) {
-    body {padding: 8px;}
-    .postTitle{font-size:24px;}
-}
-{% if blogBase['highlight']!=0 -%}
-.copy-feedback {
-    display: none;
-    position: absolute;
-    top: 10px;
-    right: 50px;
-    color: var(--color-fg-on-emphasis);
-    background-color: #24292f;
-    border-radius: 3px;
-    padding: 5px 8px;
-    font-size: 12px;
-}{% endif %}
-</style>
-{{ blogBase['style']|safe }}
-
-{% endblock %}
-{% block header %}
-<h1 class="postTitle">{{ blogBase['postTitle'] }}</h1>
-<div class="title-right">
-    <a href="{{ blogBase['linkPrefix'] }}index.html" id="buttonHome" class="btn btn-invisible circle" title="{{ i18n['home'] }}">
-        <svg class="octicon" width="16" height="16">
-            <path id="pathHome" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    {% if blogBase['showPostSource']==1 %}
-    <a href="{{ blogBase['postSourceUrl'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-invisible circle" title="Issue">
-        <svg class="octicon" width="16" height="16">
-            <path id="pathIssue" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    {% endif %}
-
-    <button type="button" class="btn btn-invisible circle" onclick="modeSwitch();" title="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
-        <svg class="octicon" width="16" height="16" >
-            <path id="themeSwitch" fill-rule="evenodd"></path>
-        </svg>
-    </button>
-
-</div>
-{% endblock %}
+{% block style %}{{ blogBase['style']|safe }}{% endblock %}
 
 {% block content %}
-<div class="listLabels">
-    {% set entry = blogBase['postListJson'].get(blogBase['postNum']) or blogBase['singeListJson'].get(blogBase['postNum']) -%}
-    <span class="Label LabelTime" style="background-color:{{ entry['dateLabelColor'] }};color:{{ entry['dateLabelTextColor'] }}">{{ entry['createdDate'] }}</span>
-    {% for label in entry['labels'] -%}
-    <span class="Label LabelName" style="background-color:{{ blogBase['labelColorDict'][label] }};color:{{ blogBase['labelTextColorDict'][label] }}"><a style="color:inherit" href="{{ blogBase['linkPrefix'] }}tag.html#{{ label }}">{{ label }}</a></span>
-    {%- endfor %}
+{%- set entry = blogBase['postListJson'].get(blogBase['postNum']) or blogBase['singeListJson'].get(blogBase['postNum']) %}
+{%- set body = blogBase['postBody'] %}
+{%- set hasToc = body.count('<h2') + body.count('<h3') - body.count('id="footnote-label"') >= 3 %}
+<article class="post">
+<header class="post-header frame">
+    <h1 class="post-title">{{ blogBase['postTitle'] }}</h1>
+    <p class="post-meta">
+        <time datetime="{{ entry['createdDate'] }}">{{ entry['createdDate'] }}</time>
+        {%- for label in entry['labels'] %}
+        <span aria-hidden="true">·</span>{% set tagClass = blogBase.get('labelClassDict', {}).get(label) %}<a{% if tagClass %} class="{{ tagClass }}"{% endif %} href="{{ blogBase['linkPrefix'] }}index.html#tag={{ label|urlencode }}"><span class="dot" aria-hidden="true"></span>{{ label }}</a>
+        {%- endfor %}
+        {%- if blogBase['showPostSource']==1 and blogBase['postSourceUrl'] %}
+        <span aria-hidden="true">·</span><a href="{{ blogBase['postSourceUrl'] }}" target="_blank" rel="noopener noreferrer">{{ i18n['Source'] }}</a>
+        {%- endif %}
+    </p>
+</header>
+<div class="post-layout">
+{%- if hasToc %}
+<nav class="toc toc-side" id="tocSide" aria-label="{{ i18n['Contents'] }}" hidden>
+    <p class="toc-title">{{ i18n['Contents'] }}</p>
+</nav>
+{%- endif %}
+<div class="frame">
+    {%- if hasToc %}
+    <details class="toc toc-inline" id="tocInline" hidden>
+        <summary>{{ i18n['Contents'] }}</summary>
+        <nav aria-label="{{ i18n['Contents'] }}"></nav>
+    </details>
+    {%- endif %}
+    <div class="markdown-body post-body" id="postBody">{{ body|safe }}</div>
+    {%- if blogBase['bottomText'] %}
+    <div class="bottom-text">{{ blogBase['bottomText']|safe }}</div>
+    {%- endif %}
+    {%- if blogBase['needComment']==1 %}
+    <button type="button" class="comments-btn" id="commentsButton">{{ i18n['comments'] }}{% if blogBase['commentNum']>0 %} <span class="count">({{ blogBase['commentNum'] }})</span>{% endif %}</button>
+    <div id="comments"></div>
+    {%- endif %}
 </div>
-<div class="markdown-body" id="postBody">{{ blogBase['postBody']|safe }}
-<div style="font-size:small;margin-top:8px;float:right;">{{ blogBase['bottomText']|safe }}</div>
-{% if blogBase['needComment']==1 %}
-<button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">{{ i18n['comments'] }}</button>
-<div class="comments" id="comments"></div>
-{% endif %}
+</div>
+</article>
+{%- if blogBase['highlight'] %}
+<template id="copyTemplate"><span class="copy"><button type="button" class="copy-btn" command="--copy" aria-label="{{ i18n['CopyCode'] }}" title="{{ i18n['CopyCode'] }}"><svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['copy'] }}"></path></svg><svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['check'] }}"></path></svg></button><span class="copy-tip" role="status"></span></span></template>
+{%- endif %}
 {% endblock %}
 
 {% block script %}
 <script>
-document.getElementById("pathHome").setAttribute("d",IconList["home"]);
-{% if blogBase['showPostSource']==1 %}document.getElementById("pathIssue").setAttribute("d",IconList["github"]);{% endif %}
-{% if blogBase['needComment']==1 and blogBase['commentNum']>0 -%}
-    cmButton=document.getElementById("cmButton");
-    span=document.createElement("span");
-    span.setAttribute("class","Counter");
-    span.innerHTML="{{ blogBase['commentNum'] }}";
-    cmButton.appendChild(span);
-{%- endif %}
+(() => {
+    const body = document.getElementById("postBody");
+    const text = {{ {"copied": i18n['Copied'], "failed": i18n['CopyFailed'], "loading": i18n['Loading'], "table": i18n['Table']}|tojson }};
 
-{% if blogBase['needComment']==1 %}
-function openComments(){
-    cm=document.getElementById("comments");
-    cmButton=document.getElementById("cmButton");
-    cmButton.disabled=true;
-    cmButton.innerHTML="loading";
-    span=document.createElement("span");
-    span.setAttribute("class","AnimatedEllipsis");
-    cmButton.appendChild(span);
+    // Scroll boxes: focusable only while their content overflows.
+    const scrollers = new Set();
+    const syncScroller = (box) => {
+        if (box.scrollWidth > box.clientWidth) {
+            box.tabIndex = 0;
+        } else {
+            box.removeAttribute("tabindex");
+        }
+    };
+    const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) => syncScroller(entry.target)));
 
-    script=document.createElement("script");
-    script.setAttribute("src","https://utteranc.es/client.js");
-    script.setAttribute("repo","{{ blogBase['repoName'] }}");
-    script.setAttribute("issue-term","title");
-    {% if blogBase['themeMode']=='manual' %}
-    if(localStorage.getItem("meek_theme")=="dark"){script.setAttribute("theme","dark-blue");}
-    else if(localStorage.getItem("meek_theme")=="light") {script.setAttribute("theme","github-light");}
-    else{script.setAttribute("theme","preferred-color-scheme");}
-    {% else %}
-    script.setAttribute("theme","{{ blogBase['nightTheme'] }}");
-    {% endif %}
-    script.setAttribute("crossorigin","anonymous");
-    script.setAttribute("async","");
-    cm.appendChild(script);
+    for (const table of body.querySelectorAll("table")) {
+        let box = table.parentElement;
+        if (!box.matches("markdown-accessiblity-table")) {
+            box = document.createElement("div");
+            box.className = "table-scroll";
+            table.before(box);
+            box.append(table);
+        }
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", table.querySelector("caption")?.textContent || text.table);
+        scrollers.add(box);
+    }
 
-    int=self.setInterval("iFrameLoading()",200);
-}
+    // Table of contents from the h2 and h3 headings.
+    const tocSide = document.getElementById("tocSide");
+    const tocInline = document.getElementById("tocInline");
+    const headings = [...body.querySelectorAll("h2, h3")].filter((heading) => !heading.closest(".footnotes") && !heading.matches(".sr-only"));
+    if (tocSide && tocInline && headings.length >= 3) {
+        const used = new Set();
+        const makeId = (heading) => {
+            const base = heading.textContent.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}_-]/gu, "") || "section";
+            let id = base;
+            for (let n = 2; used.has(id) || document.getElementById(id); n++) {
+                id = base + "-" + n;
+            }
+            return id;
+        };
+        const list = document.createElement("ol");
+        let parent = null;
+        for (const heading of headings) {
+            if (!heading.id) heading.id = makeId(heading);
+            used.add(heading.id);
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = "#" + heading.id;
+            link.textContent = heading.textContent.trim();
+            item.append(link);
+            if (heading.tagName === "H3" && parent) {
+                let sub = parent.querySelector("ol");
+                if (!sub) {
+                    sub = document.createElement("ol");
+                    parent.append(sub);
+                }
+                sub.append(item);
+            } else {
+                list.append(item);
+                parent = heading.tagName === "H2" ? item : null;
+            }
+        }
+        tocInline.querySelector("nav").append(list.cloneNode(true));
+        tocSide.append(list);
+        tocInline.hidden = false;
+        tocSide.hidden = false;
+        try {
+            if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+        } catch (error) {}
+    }
 
-function iFrameLoading(){
-    var utterances=document.getElementsByClassName('utterances');
-    if(utterances.length==1){
-        if(utterances[0].style.height!=""){
-            utterancesLoad=1;
-            int=window.clearInterval(int);
-            document.getElementById("cmButton").style.display="none";
-            console.log("utterances Load OK");
+    // Copy buttons for code blocks.
+    const copyTemplate = document.getElementById("copyTemplate");
+    if (copyTemplate) {
+        let count = 0;
+        for (const pre of body.querySelectorAll("pre")) {
+            let block = pre.parentElement;
+            if (!block.classList.contains("highlight") || block.children.length !== 1) {
+                block = document.createElement("div");
+                pre.before(block);
+                block.append(pre);
+            }
+            block.classList.add("code-block");
+            if (!pre.id) pre.id = "code-" + ++count;
+            const copy = copyTemplate.content.firstElementChild.cloneNode(true);
+            copy.querySelector("button").setAttribute("commandfor", pre.id);
+            block.prepend(copy);
+            scrollers.add(pre);
+        }
+
+        const timers = new WeakMap();
+        let lastMessage = "";
+        const report = (button, ok) => {
+            const tip = button.nextElementSibling;
+            clearTimeout(timers.get(button));
+            button.removeAttribute("data-copied");
+            let message = ok ? text.copied : text.failed;
+            if (message === lastMessage) message += "\u00A0";
+            lastMessage = message;
+            tip.textContent = "";
+            if (ok) button.setAttribute("data-copied", "");
+            requestAnimationFrame(() => { tip.textContent = message; });
+            timers.set(button, setTimeout(() => {
+                button.removeAttribute("data-copied");
+                tip.textContent = "";
+            }, 2000));
+        };
+        const copyText = async (button, target) => {
+            try {
+                await navigator.clipboard.writeText(target.innerText.replace(/\n$/, ""));
+                report(button, true);
+            } catch (error) {
+                report(button, false);
+            }
+        };
+        if ("CommandEvent" in window) {
+            document.addEventListener("command", (event) => {
+                if (event.command === "--copy") copyText(event.source, event.target);
+            }, true);
+        } else {
+            document.addEventListener("click", (event) => {
+                if (event.defaultPrevented) return;
+                const button = event.target.closest('button[command="--copy"]');
+                const target = button && document.getElementById(button.getAttribute("commandfor"));
+                if (target) copyText(button, target);
+            });
         }
     }
-}
-{%- endif %}
 
-{% if blogBase['highlight']!=0 -%}
-document.addEventListener('DOMContentLoaded', () => {
-    const createClipboardHTML = (codeContent, additionalClasses = '') => `
-        <pre class="notranslate"><code class="notranslate">${codeContent}</code></pre>
-        <div class="clipboard-container position-absolute right-0 top-0 ${additionalClasses}">
-            <clipboard-copy class="ClipboardButton btn m-2 p-0" role="button" style="display: inherit;">
-                <svg height="16" width="16" class="octicon octicon-copy m-2"><path d="${IconList["copy"]}"></path></svg>
-                <svg height="16" width="16" class="octicon octicon-check color-fg-success m-2 d-none"><path d="${IconList["check"]}"></path></svg>
-            </clipboard-copy>
-            <div class="copy-feedback">Copied!</div>
-        </div>
-    `;
+    scrollers.forEach((box) => resizeObserver.observe(box));
 
-    const handleCodeElements = (selector = '') => {
-        document.querySelectorAll(selector).forEach(codeElement => {
-            const codeContent = codeElement.innerHTML;
-            const newStructure = document.createElement('div');
-            newStructure.className = 'snippet-clipboard-content position-relative overflow-auto';
-            newStructure.innerHTML = createClipboardHTML(codeContent);
-
-            const parentElement = codeElement.parentElement;
-            if (selector.includes('highlight')) {
-                parentElement.insertBefore(newStructure, codeElement.nextSibling);
-                parentElement.removeChild(codeElement);
-            } else {
-                parentElement.parentElement.replaceChild(newStructure, parentElement);
-            }
-        });
-    };
-
-    handleCodeElements('pre.notranslate > code.notranslate');
-    handleCodeElements('div.highlight > pre.notranslate');
-
-    let currentFeedback = null;
-    document.querySelectorAll('clipboard-copy').forEach(copyButton => {
-        copyButton.addEventListener('click', () => {
-            const codeContent = copyButton.closest('.snippet-clipboard-content').innerText;
-            const tempTextArea = document.createElement('textarea');
-            tempTextArea.value = codeContent;
-            document.body.appendChild(tempTextArea);
-            tempTextArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempTextArea);
-
-            const copyIcon = copyButton.querySelector('.octicon-copy');
-            const checkIcon = copyButton.querySelector('.octicon-check');
-            const copyFeedback = copyButton.nextElementSibling;
-
-            if (currentFeedback && currentFeedback !== copyFeedback) {currentFeedback.style.display = 'none';}
-            currentFeedback = copyFeedback;
-
-            copyIcon.classList.add('d-none');
-            checkIcon.classList.remove('d-none');
-            copyFeedback.style.display = 'block';
-            copyButton.style.borderColor = 'var(--color-success-fg)';
-
-            setTimeout(() => {
-                copyIcon.classList.remove('d-none');
-                checkIcon.classList.add('d-none');
-                copyFeedback.style.display = 'none';
-                copyButton.style.borderColor = '';
-            }, 2000);
-        });
-    });
-});
-{%- endif %}
-
+    // Comments load from utteranc.es only after a click.
+    const commentsButton = document.getElementById("commentsButton");
+    if (commentsButton) {
+        commentsButton.addEventListener("click", () => {
+            const comments = document.getElementById("comments");
+            commentsButton.textContent = text.loading;
+            const script = document.createElement("script");
+            script.src = "https://utteranc.es/client.js";
+            script.setAttribute("repo", {{ blogBase['repoName']|tojson }});
+            script.setAttribute("issue-term", "title");
+            script.setAttribute("theme", window.meekCommentTheme ? window.meekCommentTheme() : "preferred-color-scheme");
+            script.crossOrigin = "anonymous";
+            script.async = true;
+            const observer = new MutationObserver(() => {
+                const frame = comments.querySelector("iframe.utterances-frame");
+                if (!frame) return;
+                observer.disconnect();
+                frame.addEventListener("load", () => {
+                    const hadFocus = document.activeElement === commentsButton;
+                    commentsButton.remove();
+                    if (hadFocus) {
+                        comments.tabIndex = -1;
+                        comments.focus({preventScroll: true});
+                    }
+                }, {once: true});
+            });
+            observer.observe(comments, {childList: true, subtree: true});
+            comments.append(script);
+        }, {once: true});
+    }
+})();
 </script>
 {{ blogBase['script']|safe }}
 {% endblock %}

@@ -6,140 +6,193 @@
 <meta property="og:type" content="blog">
 <meta property="og:url" content="{{ blogBase['homeUrl'] }}">
 <meta property="og:image" content="{{ blogBase['ogImage'] }}">
-<title>{{ blogBase['title'] }}</title>
+<title>{{ blogBase['title'] }}{% if blogBase['pageNum']>1 %} - {{ blogBase['pageNum'] }}{% endif %}</title>
+<noscript><style>#filters{display:none}</style></noscript>
 {% endblock %}
 
-{% block style %}
-<style>
-.avatar {transition: transform 0.3s ease;width:64px;height:64px;object-fit: cover;}
-@media (hover:hover){.avatar:hover{transform: scale(1.1);}}
-@media (prefers-reduced-motion: reduce){.avatar{transition:none;}.avatar:hover{transform:none;}}
-.title-left .blogTitle{color:inherit;text-decoration:none;vertical-align: bottom;font-size:32px;font-weight: bold;font-family:Monaco,ui-monospace,monospace;margin:0 0 0 8px;line-height:1.2;overflow-wrap:anywhere;}
-.title-right{display:flex;margin:auto 0 0 auto;}
-.title-right button{margin-right:8px;padding:16px;}
-.title-right .circle{padding: 14px 16px;}
+{% block style %}{{ blogBase['indexStyle']|safe }}{% endblock %}
 
-.SideNav{width:100%;}
-.pagination a,.pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;}
-.SideNav-icon{margin-right: 16px}
-.SideNav-item .Label{color: #fff;margin-left:4px;}
-.d-flex{min-width:0;}
-.listTitle{overflow:hidden;white-space:nowrap;text-overflow: ellipsis;max-width: 100%;}
-.listLabels{white-space:nowrap;display:flex;}
-.listLabels object{max-height:16px;max-width:24px;}
-
-@media (max-width: 600px) {
-    body {padding: 12px;font-size:15px;}
-    .avatar {width:40px;height:40px;}
-    .title-left .blogTitle{vertical-align:middle;font-size:20px;}
-    .SideNav-item{padding:12px 10px;}
-    .Label{font-size:var(--text-body-size-small,10px);}
-    #buttonRSS{display:none;}
-}
-</style>
-{{ blogBase['indexStyle']|safe }}
-{% endblock %}
-
-{% block header %}
-<div class="title-left">
-    <img src="{{ blogBase['avatarUrl'] }}" class="avatar circle" id="avatarImg" alt="avatar">
-    {%- if blogBase['displayTitle']=='Meekdai' -%}
-    <a class="blogTitle" href="https://meekdai.com"><span style="font-size:0;">M</span>eekdai</a>
-    {% else -%}
-    <h1 class="blogTitle">{{ blogBase['displayTitle'] }}</h1>
-    {%- endif -%}
-</div>
-<div class="title-right">
-    <a href="tag.html" id="buttonSearch" class="btn btn-invisible circle" title="{{ i18n['Search'] }}">
-        <svg class="octicon" width="16" height="16" >
-            <path id="pathSearch" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    {% for key, value in blogBase['exlink'].items() -%}
-    <a href="{{ value }}" class="btn btn-invisible circle" title="{{ key }}" target="_blank">
-        <svg class="octicon" width="16" height="16" >
-            <path id="{{ key }}" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    {%- endfor %}
-    {% for num in blogBase['singeListJson'] -%}
-    <a href="{{ blogBase['singeListJson'][num]['labels'][0] }}.html" class="btn btn-invisible circle" title="{{ blogBase['singeListJson'][num]['postTitle'] }}">
-        <svg class="octicon" width="16" height="16" >
-            <path id="{{ blogBase['singeListJson'][num]['postTitle'] }}" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    {%- endfor %}
-    <a href="rss.xml" target="_blank" id="buttonRSS" class="btn btn-invisible circle" title="RSS">
-        <svg class="octicon" width="16" height="16" >
-            <path id="pathRSS" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    <button type="button" class="btn btn-invisible circle" onclick="modeSwitch()" title="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
-        <svg class="octicon" width="16" height="16" >
-            <path id="themeSwitch" fill-rule="evenodd"></path>
-        </svg>
-    </button>
-</div>
-{% endblock %}
+{% block titletag %}h1{% endblock %}
 
 {% block content %}
-<div style="margin-bottom: 16px;">{{ blogBase['subTitle'] }}</div>
-<nav class="SideNav border">
-{% for num in postListJson -%}
-<div class="SideNav-item d-flex flex-items-center flex-justify-between">
-    <a class="d-flex flex-items-center" style="color:inherit;text-decoration:none;min-width:0;" href="{{ postListJson[num]['postUrl'] }}">
-        <svg class="SideNav-icon octicon" style="width:16px;height:16px"><path class="svgTop{{ postListJson[num]['top'] }}" d=""></path>
-        </svg>
-        <span class="listTitle">{{ postListJson[num]['postTitle'] }}</span>
-    </a>
-    <div class="listLabels">
-        {% if blogBase['needComment']==1 and postListJson[num]['commentNum']>0 %}<span class="Label" style="background-color:{{ blogBase['commentLabelColor'] }};color:{{ blogBase['commentLabelTextColor'] }}">{{ postListJson[num]['commentNum'] }}</span>{% endif %}
-        {% for label in postListJson[num]['labels'] -%}
-        <span class="Label LabelName" style="background-color:{{ blogBase['labelColorDict'][label] }};color:{{ blogBase['labelTextColorDict'][label] }}"><a style="color:inherit" href="tag.html#{{ label }}">{{ label }}</a></span>
-        {%- endfor %}
-        <span class="Label LabelTime" style="background-color:{{ postListJson[num]['dateLabelColor'] }};color:{{ postListJson[num]['dateLabelTextColor'] }}">{{ postListJson[num]['createdDate'] }}</span>
+{%- macro postRow(post, fullDate) %}
+<li class="post-row">
+    <time class="row-date" datetime="{{ post['createdDate'] }}">{{ post['createdDate'] if fullDate else post['createdDate'][5:] }}</time>
+    <a class="row-title" href="{{ post['postUrl'] }}">{{ post['postTitle'] }}</a>
+    {%- if post['labels'] %}
+    <span class="row-tags">{% for label in post['labels'] %}{% set tagClass = blogBase.get('labelClassDict', {}).get(label) %}<a class="row-tag{% if tagClass %} {{ tagClass }}{% endif %}" href="#tag={{ label|urlencode }}"><span class="dot" aria-hidden="true"></span>{{ label }}</a>{% endfor %}</span>
+    {%- endif %}
+</li>
+{%- endmacro %}
+<div class="frame">
+<p class="subtitle">{{ blogBase['subTitle'] }}</p>
+<div class="filters" id="filters" role="search">
+    <div class="search">
+        <label class="visually-hidden" for="postSearch">{{ i18n['SearchPosts'] }}</label>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['search'] }}"></path></svg>
+        <input id="postSearch" type="search" placeholder="{{ i18n['SearchPosts'] }}…" autocomplete="off" spellcheck="false" enterkeyhint="search">
     </div>
+    <div class="tag-filters" role="group" aria-label="{{ i18n['Tags'] }}">
+        <button type="button" class="tag-btn" data-tag="" aria-pressed="true">{{ i18n['All'] }} <span class="count">{{ blogBase['postListJson']|length }}</span></button>
+        {%- for tag, count in blogBase['tagCounts'] %}
+        {%- set tagClass = blogBase.get('labelClassDict', {}).get(tag) %}
+        <button type="button" class="tag-btn{% if tagClass %} {{ tagClass }}{% endif %}" data-tag="{{ tag }}" aria-pressed="false"><span class="dot" aria-hidden="true"></span>{{ tag }} <span class="count">{{ count }}</span></button>
+        {%- endfor %}
+    </div>
+    <p class="filter-status" id="filterStatus" role="status" aria-live="polite">{{ postListJson|length }}{{ i18n['posts'] }}</p>
 </div>
+
+{%- for post in postListJson.values() if post['top']==1 %}
+{%- if loop.first %}
+<section class="archive-group archive-pinned">
+<h2><svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['pin'] }}"></path></svg>{{ i18n['Pinned'] }}</h2>
+<ol class="post-list">
+{%- endif %}
+{{ postRow(post, true) }}
+{%- if loop.last %}
+</ol>
+</section>
+{%- endif %}
 {%- endfor %}
-</nav>
-{%- if blogBase['totalPages']>1 -%}
-<nav class="paginate-container" aria-label="Pagination">
-    <div class="pagination">
-        {% for page in range(1, blogBase['totalPages']+1) -%}
-        {% if page==blogBase['pageNum'] -%}
-        <span class="current_page" aria-current="page">{{ page }}</span>
-        {% elif page==1 -%}
-        <a href="index.html">{{ page }}</a>
-        {% else -%}
-        <a href="page{{ page }}.html">{{ page }}</a>
-        {% endif -%}
-        {%- endfor %}
-    </div>
+
+{%- set ns = namespace(year='') %}
+{%- for post in postListJson.values() if post['top']!=1 %}
+{%- set year = post['createdDate'][:4] %}
+{%- if year != ns.year %}
+{%- if ns.year %}
+</ol>
+</section>
+{%- endif %}
+{%- set ns.year = year %}
+<section class="archive-group">
+<h2>{{ year }}</h2>
+<ol class="post-list">
+{%- endif %}
+{{ postRow(post, false) }}
+{%- if loop.last %}
+</ol>
+</section>
+{%- endif %}
+{%- endfor %}
+
+<p class="empty" id="noPosts" hidden>{{ i18n['NoPosts'] }}</p>
+
+{%- if blogBase['totalPages']>1 %}
+<nav class="pager" aria-label="{{ i18n['Pages'] }}">
+    {%- if blogBase['pageNum']>1 %}
+    <a href="{{ 'index.html' if blogBase['pageNum']==2 else 'page%d.html'|format(blogBase['pageNum']-1) }}" rel="prev">← {{ i18n['Previous'] }}</a>
+    {%- else %}
+    <span></span>
+    {%- endif %}
+    <span>{{ blogBase['pageNum'] }} / {{ blogBase['totalPages'] }}</span>
+    {%- if blogBase['pageNum']<blogBase['totalPages'] %}
+    <a href="page{{ blogBase['pageNum']+1 }}.html" rel="next">{{ i18n['Next'] }} →</a>
+    {%- else %}
+    <span></span>
+    {%- endif %}
 </nav>
 {%- endif %}
+</div>
 {% endblock %}
 
 {% block script %}
 <script>
-document.getElementById("pathSearch").setAttribute("d",IconList["search"]);
-document.getElementById("pathRSS").setAttribute("d",IconList["rss"]);
-iconTOP=document.getElementsByClassName("svgTop1");
-iconPost=document.getElementsByClassName("svgTop0");
-for(var i=0;i<iconTOP.length;i++){
-    iconTOP[i].setAttribute("d",IconList["upload"]);
-    iconTOP[i].parentNode.style.color="red";
-}
-for(var i=0;i<iconPost.length;i++){
-    iconPost[i].setAttribute("d",IconList["post"]);
-}
+(() => {
+    const filters = document.getElementById("filters");
+    const input = document.getElementById("postSearch");
+    const status = document.getElementById("filterStatus");
+    const empty = document.getElementById("noPosts");
+    const buttons = [...filters.querySelectorAll(".tag-btn")];
+    const groups = [...document.querySelectorAll(".archive-group")];
+    const rows = [...document.querySelectorAll(".post-row")].map((row) => ({
+        row,
+        title: row.querySelector(".row-title").textContent.toLowerCase(),
+        tags: [...row.querySelectorAll(".row-tag")].map((tag) => tag.textContent),
+    }));
+    const knownTags = new Set(buttons.map((button) => button.dataset.tag));
+    const suffix = {{ i18n['posts']|tojson }};
+    let state = {tag: "", q: ""};
+    let timer;
 
-{% for key, value in blogBase['exlink'].items() %}
-document.getElementById("{{ key }}").setAttribute("d",value=IconList["{{ key }}"]);
-{%- endfor %}
+    const readHash = () => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        let tag = params.get("tag") || "";
+        let q = params.get("q") || "";
+        if (!knownTags.has(tag)) {
+            q = q || tag;
+            tag = "";
+        }
+        return {tag, q};
+    };
 
-{% for num in blogBase['singeListJson'] -%}
-document.getElementById({{ blogBase['singeListJson'][num]['postTitle']|tojson }}).setAttribute("d",value=IconList[{{ blogBase['singeListJson'][num]['labels'][0]|tojson }}]);
-{%- endfor %}
+    const writeHash = () => {
+        const params = new URLSearchParams();
+        if (state.tag) params.set("tag", state.tag);
+        if (state.q) params.set("q", state.q);
+        const hash = params.toString();
+        history.replaceState(null, "", hash ? "#" + hash : location.pathname + location.search);
+    };
+
+    const apply = (delay = 0) => {
+        const q = state.q.trim().toLowerCase();
+        let shown = 0;
+        for (const item of rows) {
+            const visible = (!state.tag || item.tags.includes(state.tag))
+                && (!q || item.title.includes(q) || item.tags.some((tag) => tag.toLowerCase().includes(q)));
+            item.row.hidden = !visible;
+            if (visible) shown++;
+        }
+        for (const group of groups) {
+            group.hidden = !group.querySelector(".post-row:not([hidden])");
+        }
+        for (const button of buttons) {
+            button.setAttribute("aria-pressed", String(button.dataset.tag === state.tag));
+        }
+        empty.hidden = shown > 0;
+        clearTimeout(timer);
+        timer = setTimeout(() => { status.textContent = shown + suffix; }, delay);
+    };
+
+    input.addEventListener("input", (event) => {
+        if (event.isComposing) return;
+        state.q = input.value;
+        writeHash();
+        apply(400);
+    });
+    input.addEventListener("compositionend", () => input.dispatchEvent(new Event("input")));
+
+    for (const button of buttons) {
+        button.addEventListener("click", () => {
+            const tag = button.dataset.tag;
+            state.tag = state.tag === tag ? "" : tag;
+            writeHash();
+            apply();
+        });
+    }
+
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest(".row-tag");
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        state.tag = link.textContent;
+        writeHash();
+        apply();
+        buttons.find((button) => button.dataset.tag === state.tag)?.focus();
+    });
+
+    addEventListener("hashchange", () => {
+        state = readHash();
+        input.value = state.q;
+        apply();
+    });
+
+    state = readHash();
+    if (state.tag || state.q) {
+        input.value = state.q;
+        writeHash();
+        apply();
+    }
+})();
 </script>
 {{ blogBase['indexScript']|safe }}
 {% endblock %}

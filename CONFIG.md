@@ -25,25 +25,25 @@
 | `homeUrl` | 自动 | 站点根地址。仓库名为 `<owner>.github.io` 时为 `https://<repo>`，否则为 `https://<owner>.github.io/<repo>`。 |
 | `faviconUrl` | `avatarUrl` | 站点图标。 |
 | `ogImage` | `avatarUrl` | 默认社交预览图。 |
-| `primerCSS` | Primer 21.0.7 CDN | 页面样式表。 |
+| `primerCSS` | `""` | 放进每个页面 `<head>` 的额外样式表 HTML。默认模板使用内置样式表 `templates/style.css`，不需要 Primer。 |
 | `UTC` | `8` | 构建时间和文章日期的时区偏移，单位为小时。 |
 
 ## 页面与导航
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
-| `singlePage` | `[]` | 独立页面的标签列表。第一个标签在列表中的 Issue 不进入首页，而是生成 `<标签名>.html`，并作为首页图标链接。 |
-| `onePageListNum` | `25` | 首页每页文章数。必须是大于 0 的整数。 |
+| `singlePage` | `[]` | 独立页面的标签列表。第一个标签在列表中的 Issue 不进入首页，而是生成 `<标签名>.html`，并作为页头图标链接。 |
+| `onePageListNum` | `25` | 首页每页文章数。必须是大于 0 的整数。标签筛选和搜索只作用于当前页的文章。要把全部文章放在一页，设一个较大的值，例如 `1000`。 |
 | `i18n` | `CN` | 界面语言：`CN`、`RU`，其他值使用英文。 |
-| `themeMode` | `manual` | `manual` 显示主题切换按钮，并用 `localStorage` 记住选择；`fix` 使用固定主题并隐藏按钮。 |
-| `dayTheme` | `light` | Primer 亮色主题名。 |
-| `nightTheme` | `dark` | Primer 暗色主题名。 |
+| `themeMode` | `manual` | 页面默认跟随系统的亮色或暗色设置。`manual` 在页头显示主题切换按钮：点击切换到与当前显示相反的配色；新配色与系统设置不同时，存入 `localStorage` 键 `meek_theme`，相同时删除该键。`fix` 跟随系统设置，不显示按钮。 |
+| `dayTheme` | `light` | 默认模板不使用。 |
+| `nightTheme` | `dark` | 默认模板不使用。 |
 | `startSite` | `""` | 页脚运行天数的起点日期，例如 `02/16/2015`。空字符串隐藏天数。 |
 | `filingNum` | `""` | 页脚备案号。空字符串隐藏备案信息。 |
-| `exlink` | `{}` | 首页右上角额外链接。键为名称，值为 URL。 |
+| `exlink` | `{}` | 页头右侧的额外链接。键为名称，值为 URL。 |
 | `iconList` | `{}` | 自定义 SVG 图标。键为名称，值为 `path` 的 `d` 属性。 |
 
-`exlink` 的每个键都需要在 `iconList` 中有同名图标，否则链接没有可见图形：
+`exlink` 的键在 `iconList` 中有同名图标时显示该图标，否则显示默认的链接图标：
 
 ```json
 {
@@ -54,13 +54,15 @@
 
 ## 文章与内容
 
+标签旁的彩色圆点使用 GitHub 标签（Labels）的颜色。要改颜色，在仓库的 Labels 页面修改，下一次构建会更新所有页面。选中的标签按钮也使用该颜色。
+
 | 字段 | 默认值 | 说明 |
 |---|---|---|
 | `urlMode` | `pinyin` | 文章文件名规则。`pinyin` 使用标题拼音，`issue` 使用 Issue 编号，`ru_translit` 使用俄文转写。文件名末尾总会带上 Issue 编号。 |
 | `needComment` | `1` | `1` 显示评论按钮，点击后加载 utteranc.es；`0` 关闭评论。 |
 | `showPostSource` | `1` | `1` 在文章页显示 Issue 源码链接；`0` 隐藏。 |
-| `commentLabelColor` | `#006b75` | 评论数标签的背景色。文字颜色自动取黑或白。 |
-| `yearColorList` | `["#bc4c00", "#0969da", "#1f883d", "#A333D0"]` | 文章日期标签的背景色，按年份对列表长度取模。 |
+| `commentLabelColor` | `#006b75` | 默认模板不使用。 |
+| `yearColorList` | `["#bc4c00", "#0969da", "#1f883d", "#A333D0"]` | 默认模板不使用。 |
 | `rssSplit` | `sentence` | RSS 摘要规则。`sentence` 截取第一句；其他值作为分隔符字符串。中文句子用 `。`，其他语言用 `.`。 |
 | `bottomText` | `""` | 文章底部文字，允许 HTML。独立页面不显示。 |
 | `script` | `""` | 追加到文章页底部的 HTML，允许 `<script>`。 |
@@ -100,13 +102,13 @@ Gmeek 从正文末尾向上查找标记，使用最后一个标记。JSON 无效
 
 | 路径 | 内容 |
 |---|---|
-| `docs/index.html`、`docs/pageN.html` | 首页和分页。 |
-| `docs/tag.html` | 标签筛选和站内搜索页。 |
+| `docs/index.html`、`docs/pageN.html` | 首页和分页。文章按年份分组，顶部有标签筛选和搜索框。URL hash 保存筛选状态，例如 `#tag=Dev`、`#q=git`。 |
+| `docs/tag.html` | 跳转页。`tag.html#<文字>` 跳到 `index.html#tag=<文字>`。文字不是标签名时，首页按它搜索。 |
 | `docs/post/<slug>.html` | 普通文章。 |
 | `docs/<标签名>.html` | 独立页面。 |
 | `docs/rss.xml` | RSS 订阅源。 |
 | `docs/sitemap.txt` | 纯文本站点地图。 |
-| `docs/postList.json` | 标签页使用的文章索引。 |
+| `docs/postList.json` | 文章索引。默认模板不读取它。 |
 | `backup/<编号>-<标题>.md` | Issue 正文备份。 |
 | `blogBase.json` | 上一次构建的条目缓存和模板哈希。保留它可以跳过未变化文章的重渲染。 |
 | `static/` | 存在时，整个目录复制到 `docs/`。 |
