@@ -20,7 +20,7 @@
     <time class="row-date" datetime="{{ post['createdDate'] }}">{{ post['createdDate'] if fullDate else post['createdDate'][5:] }}</time>
     <a class="row-title" href="{{ post['postUrl'] }}">{{ post['postTitle'] }}</a>
     {%- if post['labels'] %}
-    <span class="row-tags">{% for label in post['labels'] %}<a class="row-tag" href="#tag={{ label|urlencode }}">{{ label }}</a>{% endfor %}</span>
+    <span class="row-tags">{% for label in post['labels'] %}{% set tagClass = blogBase.get('labelClassDict', {}).get(label) %}<a class="row-tag{% if tagClass %} {{ tagClass }}{% endif %}" href="#tag={{ label|urlencode }}"><span class="dot" aria-hidden="true"></span>{{ label }}</a>{% endfor %}</span>
     {%- endif %}
 </li>
 {%- endmacro %}
@@ -35,7 +35,8 @@
     <div class="tag-filters" role="group" aria-label="{{ i18n['Tags'] }}">
         <button type="button" class="tag-btn" data-tag="" aria-pressed="true">{{ i18n['All'] }} <span class="count">{{ blogBase['postListJson']|length }}</span></button>
         {%- for tag, count in blogBase['tagCounts'] %}
-        <button type="button" class="tag-btn" data-tag="{{ tag }}" aria-pressed="false">{{ tag }} <span class="count">{{ count }}</span></button>
+        {%- set tagClass = blogBase.get('labelClassDict', {}).get(tag) %}
+        <button type="button" class="tag-btn{% if tagClass %} {{ tagClass }}{% endif %}" data-tag="{{ tag }}" aria-pressed="false"><span class="dot" aria-hidden="true"></span>{{ tag }} <span class="count">{{ count }}</span></button>
         {%- endfor %}
     </div>
     <p class="filter-status" id="filterStatus" role="status" aria-live="polite">{{ postListJson|length }}{{ i18n['posts'] }}</p>
@@ -44,7 +45,7 @@
 {%- for post in postListJson.values() if post['top']==1 %}
 {%- if loop.first %}
 <section class="archive-group archive-pinned">
-<h2>{{ i18n['Pinned'] }}</h2>
+<h2><svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="{{ IconList['pin'] }}"></path></svg>{{ i18n['Pinned'] }}</h2>
 <ol class="post-list">
 {%- endif %}
 {{ postRow(post, true) }}

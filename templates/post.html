@@ -24,7 +24,7 @@
     <p class="post-meta">
         <time datetime="{{ entry['createdDate'] }}">{{ entry['createdDate'] }}</time>
         {%- for label in entry['labels'] %}
-        <span aria-hidden="true">·</span><a href="{{ blogBase['linkPrefix'] }}index.html#tag={{ label|urlencode }}">{{ label }}</a>
+        <span aria-hidden="true">·</span>{% set tagClass = blogBase.get('labelClassDict', {}).get(label) %}<a{% if tagClass %} class="{{ tagClass }}"{% endif %} href="{{ blogBase['linkPrefix'] }}index.html#tag={{ label|urlencode }}"><span class="dot" aria-hidden="true"></span>{{ label }}</a>
         {%- endfor %}
         {%- if blogBase['showPostSource']==1 and blogBase['postSourceUrl'] %}
         <span aria-hidden="true">·</span><a href="{{ blogBase['postSourceUrl'] }}" target="_blank" rel="noopener noreferrer">{{ i18n['Source'] }}</a>

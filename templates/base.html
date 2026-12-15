@@ -8,6 +8,10 @@
 <script>try{var t=localStorage.getItem("meek_theme");if(t==="light"||t==="dark"){document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){}</script>
 {%- endif %}
 <style>{% include 'style.css' %}</style>
+{%- set labelClasses = blogBase.get('labelClassDict', {}) %}
+{%- if labelClasses %}
+<style>{% for name in labelClasses.values()|unique %}.{{ name }}{--tag:#{{ name[2:] }}}{% endfor %}</style>
+{%- endif %}
 {{ blogBase['primerCSS']|safe }}
 {{ blogBase['allHead']|safe }}
 <link rel="icon" href="{{ blogBase['faviconUrl'] }}">

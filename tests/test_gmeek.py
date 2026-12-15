@@ -15,6 +15,7 @@ from Gmeek import (
     i18n,
     i18nCN,
     i18nRU,
+    labelClasses,
     pageIcons,
     parsePostConfig,
     postDescription,
@@ -88,6 +89,11 @@ def test_page_icons_merge_config_icons():
     assert icons["GitHub"] == "M0 0Z"
     assert icons["rss"] == "M1 1Z"
     assert "unknown" not in icons
+
+
+def test_label_classes_keep_only_hex_colors():
+    classes = labelClasses({"生活记录": "#FBCA04", "Dev": "#303030", "Bad": "red; }", "None": None})
+    assert classes == {"生活记录": "c-fbca04", "Dev": "c-303030"}
 
 
 # ---------- Template render tests ----------
@@ -169,7 +175,7 @@ def render_post(env, blog_base, body, **extra):
 
 def render_home(env, blog_base, posts):
     return env.get_template("plist.html").render(
-        blogBase=blog_base, postListJson=posts, i18n=i18n, IconList=pageIcons(HEADER_ICONS + ["search"], {})
+        blogBase=blog_base, postListJson=posts, i18n=i18n, IconList=pageIcons(HEADER_ICONS + ["search", "pin"], {})
     )
 
 
@@ -219,8 +225,9 @@ def test_home_page_groups_pinned_and_years(env, blog_base):
     blog_base["postListJson"] = posts
     blog_base["tagCounts"] = tagCounts(posts)
     html = render_home(env, blog_base, posts)
-    assert re.findall(r"<h2>(.*?)</h2>", html) == ["Pinned", "2026", "2025", "2024"]
-    pinned = html[html.index("<h2>Pinned</h2>"):html.index("<h2>2026</h2>")]
+    assert [re.sub(r"<[^>]+>", "", heading) for heading in re.findall(r"<h2>(.*?)</h2>", html)] == ["Pinned", "2026", "2025", "2024"]
+    pinned = html[html.index('<h2><svg class="pin"'):html.index("<h2>2026</h2>")]
+    assert IconBase["pin"] in pinned
     assert ">2026-03-19</time>" in pinned
     assert "Pinned post" in pinned
     assert html.count("Pinned post") == 1
@@ -239,6 +246,22 @@ def test_home_page_pager_shows_for_multiple_pages(env, blog_base, post_entry):
     html = render_home(env, blog_base, {"P7": post_entry})
     assert 'href="index.html" rel="prev"' in html
     assert 'href="page3.html" rel="next"' in html
+
+
+def test_tag_dots_use_label_color_classes(env, blog_base, post_entry):
+    blog_base["labelClassDict"] = labelClasses({"Dev": "#303030", "Git": "#F54D27", "Other": "#303030"})
+    home = render_home(env, blog_base, {"P7": post_entry})
+    assert "<style>.c-303030{--tag:#303030}.c-f54d27{--tag:#f54d27}</style>" in home
+    assert '<button type="button" class="tag-btn c-303030" data-tag="Dev" aria-pressed="false"><span class="dot" aria-hidden="true"></span>Dev' in home
+    assert '<a class="row-tag c-f54d27" href="#tag=Git"><span class="dot" aria-hidden="true"></span>Git</a>' in home
+    post = render_post(env, blog_base, "<p>Body</p>")
+    assert '<a class="c-303030" href="../index.html#tag=Dev"><span class="dot" aria-hidden="true"></span>Dev</a>' in post
+
+
+def test_tag_dots_without_label_colors(env, blog_base, post_entry):
+    home = render_home(env, blog_base, {"P7": post_entry})
+    assert "--tag:#" not in home
+    assert '<span class="dot" aria-hidden="true"></span>Dev' in home
 
 
 def test_post_page_has_toc_with_three_headings(env, blog_base):

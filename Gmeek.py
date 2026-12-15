@@ -43,7 +43,8 @@ IconBase={
     "home":"M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z",
     "sync":"M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z",
     "copy":"M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z",
-    "check":"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
+    "check":"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z",
+    "pin":"m11.294.984 3.722 3.722a1.75 1.75 0 0 1-.504 2.826l-1.327.613a3.089 3.089 0 0 0-1.707 2.084l-.584 2.454c-.317 1.332-1.972 1.8-2.94.832L5.75 11.311 1.78 15.28a.749.749 0 1 1-1.06-1.06l3.969-3.97-2.204-2.204c-.968-.968-.5-2.623.832-2.94l2.454-.584a3.08 3.08 0 0 0 2.084-1.707l.613-1.327a1.75 1.75 0 0 1 2.826-.504ZM6.283 9.723l2.732 2.731a.25.25 0 0 0 .42-.119l.584-2.454a4.586 4.586 0 0 1 2.537-3.098l1.328-.613a.25.25 0 0 0 .072-.404l-3.722-3.722a.25.25 0 0 0-.404.072l-.613 1.328a4.584 4.584 0 0 1-3.098 2.537l-2.454.584a.25.25 0 0 0-.119.42l2.731 2.732Z"
 }
 HEADER_ICONS=['rss','sun','moon','link','post']
 ######################################################################################
@@ -61,6 +62,10 @@ def tagCounts(postList):
         for label in entry["labels"]:
             counts[label]=counts.get(label, 0)+1
     return [[tag, count] for tag, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
+
+def labelClasses(labelColorDict):
+    """Return a CSS class for each label with a valid hex color, for example c-1d76db."""
+    return {name: "c-"+color[1:].lower() for name, color in labelColorDict.items() if re.fullmatch(r'#[0-9a-fA-F]{6}', color or '')}
 
 def textColor(hexColor):
     """Return black or white, whichever has the higher contrast on hexColor."""
@@ -195,6 +200,7 @@ class GMEEK():
         self.blogBase["singeListJson"]=json.loads('{}')
         self.blogBase["labelColorDict"]=self.labelColorDict
         self.blogBase["labelTextColorDict"]={name: textColor(color) for name, color in self.labelColorDict.items()}
+        self.blogBase["labelClassDict"]=labelClasses(self.labelColorDict)
         self.blogBase["commentLabelTextColor"]=textColor(self.blogBase["commentLabelColor"])
         if not isinstance(self.blogBase["onePageListNum"], int) or self.blogBase["onePageListNum"] < 1:
             raise ValueError("onePageListNum must be a positive integer")
@@ -304,7 +310,7 @@ class GMEEK():
     def createPlistHtml(self):
         self.blogBase["postListJson"]=dict(sorted(self.blogBase["postListJson"].items(),key=lambda x:(x[1]["top"],x[1]["createdAt"]),reverse=True))#使列表由时间排序
         self.blogBase["tagCounts"]=tagCounts(self.blogBase["postListJson"])
-        plistIcon=pageIcons(HEADER_ICONS+['search']+self.blogBase["singlePage"], self.blogBase["iconList"])
+        plistIcon=pageIcons(HEADER_ICONS+['search','pin']+self.blogBase["singlePage"], self.blogBase["iconList"])
 
         entries=list(self.blogBase["postListJson"].items())
         perPage=self.blogBase["onePageListNum"]

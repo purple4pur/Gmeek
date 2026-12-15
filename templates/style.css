@@ -9,7 +9,10 @@
   --line: light-dark(#e4e7eb, #2c3038);
   --control: light-dark(#8c959f, #6b7280);
   --surface: light-dark(#f5f6f8, #1f2228);
-  --link: light-dark(#0b57d0, #8ab4f8);
+  --link: light-dark(#6941c6, #c4b5fd);
+  /* Decorative only (top line, avatar ring, pin, borders). Not for text. */
+  --accent: light-dark(#a78bfa, #c4b5fd);
+  --accent-tint: color-mix(in oklab, var(--accent) 12%, var(--bg));
   --syn-comment: light-dark(#5f6b76, #9aa1aa);
   --syn-keyword: light-dark(#a3204b, #f09bb8);
   --syn-string: light-dark(#1a6334, #8fd19e);
@@ -44,6 +47,7 @@ html {
 
 body {
   margin: 0;
+  border-top: 3px solid var(--accent);
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
@@ -150,6 +154,7 @@ svg { flex: none; }
   border-radius: 50%;
   object-fit: cover;
   flex: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 }
 
 .site-nav {
@@ -202,6 +207,25 @@ svg { flex: none; }
 .site-footer time { font-variant-numeric: tabular-nums; }
 
 /* ---------- Home page ---------- */
+/* Tag colors come from the GitHub labels. base.html sets --tag for each c-xxxxxx class. */
+.tag-btn, .row-tag, .post-meta a {
+  /* Lift very dark label colors in dark mode, so they stay visible. */
+  --tag-ink: light-dark(var(--tag, var(--muted)), color-mix(in oklab, var(--tag, var(--muted)) 78%, white));
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--tag-ink);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--fg) 25%, transparent);
+}
+
+.tag-btn .dot { margin: 0; }
+
 .subtitle {
   margin: 0 0 24px;
   color: var(--muted);
@@ -276,9 +300,16 @@ svg { flex: none; }
   font-weight: 600;
 }
 
+/* A selected tag chip takes the color of its tag. "All" stays neutral. */
+.tag-btn[aria-pressed="true"]:not([data-tag=""]) {
+  background: color-mix(in oklab, var(--tag-ink) 16%, var(--bg));
+  border-color: color-mix(in oklab, var(--tag-ink) 70%, var(--fg));
+}
+
 @media (hover: hover) {
-  .tag-btn:hover { border-color: var(--control); }
-  .tag-btn[aria-pressed="true"]:hover { border-color: var(--fg); }
+  .tag-btn:hover { border-color: color-mix(in oklab, var(--tag-ink) 60%, var(--fg)); }
+  .tag-btn[data-tag=""]:hover { border-color: var(--control); }
+  .tag-btn[aria-pressed="true"][data-tag=""]:hover { border-color: var(--fg); }
 }
 
 .filter-status {
@@ -305,6 +336,16 @@ svg { flex: none; }
   font-variant-numeric: tabular-nums;
 }
 
+.archive-pinned h2 { border-bottom-color: var(--accent); }
+
+.pin {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 8px;
+  vertical-align: -2px;
+  fill: var(--accent);
+}
+
 .post-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -319,6 +360,15 @@ svg { flex: none; }
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: baseline;
+  transition: background-color var(--fade), box-shadow var(--fade);
+}
+
+/* Tint the row under the pointer, 8px past the text on each side. */
+@media (hover: hover) {
+  .post-row:hover {
+    background: var(--accent-tint);
+    box-shadow: -8px 0 0 var(--accent-tint), 8px 0 0 var(--accent-tint);
+  }
 }
 
 .row-date {
@@ -465,6 +515,7 @@ svg { flex: none; }
   margin-bottom: 24px;
   padding-inline: 16px;
   border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
 }
 
@@ -505,7 +556,7 @@ svg { flex: none; }
     max-height: calc(100dvh - 48px);
     overflow-y: auto;
     padding-left: 16px;
-    border-left: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
     overscroll-behavior: contain;
   }
 }
